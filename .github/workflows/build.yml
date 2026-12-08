@@ -1,0 +1,20 @@
+name: Build NOVA OS
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  iso:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build in Debian
+        run: |
+          docker run --rm --privileged -v "$PWD:/work" -w /work debian:trixie bash -c 'apt-get update && apt-get install -y live-build debootstrap ca-certificates && bash build.sh'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NOVA-OS-amd64
+          path: '*.iso'
+          if-no-files-found: error
