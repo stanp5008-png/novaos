@@ -1,0 +1,12 @@
+task-xfce-desktop
+lightdm
+firefox-esr
+firefox-esr-l10n-fr
+mousepad
+thunar
+xfce4-terminal
+network-manager-gnome
+papirus-icon-theme
+live-config
+live-config-systemd
+locales
