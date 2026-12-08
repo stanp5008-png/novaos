@@ -1,0 +1,3 @@
+#!/bin/sh
+printf "NOVA OS 1.0 — Debian / XFCE\n"
+uname -sr
