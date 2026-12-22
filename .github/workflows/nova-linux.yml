@@ -2,37 +2,40 @@ name: NOVA Linux ISO
 on:
   workflow_dispatch:
   push:
+    branches: [main]
     paths:
       - '.github/workflows/nova-linux.yml'
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Liberer de la place sur le runner GitHub
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+          sudo apt-get clean
+          df -h .
       - name: Build Debian live image
         run: |
           mkdir -p nova-build
-          cd nova-build
-          docker run --privileged --rm -v "$PWD:/build" debian:trixie bash -euxc '
+          docker run --privileged --rm -v "$PWD/nova-build:/build" debian:trixie bash -euxc '
             apt-get update
             apt-get install -y live-build debootstrap xorriso squashfs-tools
             cd /build
-            lb config --distribution trixie --architectures amd64 --binary-images iso-hybrid --archive-areas "main contrib non-free-firmware" --bootappend-live "boot=live components locales=fr_FR.UTF-8 keyboard-layouts=fr" --iso-application "NOVA-OS" --iso-volume "NOVA_OS_2"
+            lb config --distribution trixie --architectures amd64 --binary-images iso-hybrid --archive-areas "main contrib non-free-firmware" --debian-installer live --bootappend-live "boot=live components username=nova hostname=nova-os locales=fr_FR.UTF-8 keyboard-layouts=fr" --iso-application "NOVA-OS" --iso-volume "NOVA_OS_2"
             mkdir -p config/package-lists config/includes.chroot/etc/skel/.config
             printf "%s\n" task-kde-desktop firefox-esr libreoffice dolphin plasma-discover wine live-task-localisation > config/package-lists/nova.list.chroot
             printf "%s\n" "[General]" "ColorScheme=BreezeLight" "[KDE]" "LookAndFeelPackage=org.kde.breeze.desktop" > config/includes.chroot/etc/skel/.config/kdeglobals
             printf "%s\n" "[Theme]" "Current=breeze" > config/includes.chroot/etc/skel/.config/ksplashrc
             lb build
-            mv live-image-amd64.hybrid.iso NOVA-OS-2.0-amd64.iso
           '
-          sha256sum NOVA-OS-2.0-amd64.iso > SHA256SUMS
-        working-directory: .
-      - uses: actions/upload-artifact@v4
-        with:
-          name: NOVA-OS-2.0-amd64
-          path: |
-            nova-build/NOVA-OS-2.0-amd64.iso
-            nova-build/SHA256SUMS
-          if-no-files-found: error
+          test -s nova-build/live-image-amd64.hybrid.iso
+      - name: Publier ISO dans Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/publish-iso.sh nova-build/live-image-amd64.hybrid.iso KDE
