@@ -1,9 +1,14 @@
-# NOVA OS — prototype
+# NOVA OS
 Distribution Debian 13 (trixie) pour PC x86-64.
-Deux éditions : XFCE (légère) et KDE Plasma (bureau moderne).
 
-## Télécharger
-Ouvrir [Releases](https://github.com/stanp5008-png/novaos/releases) et choisir une édition.
+## Télécharger les deux versions de référence
+
+| Version | Description | Téléchargement |
+| --- | --- | --- |
+| NOVA OS — Original (XFCE) | Première édition, bureau léger. | [Version originale XFCE](https://github.com/stanp5008-png/novaos/releases/tag/nova-XFCE-51039223941-1) |
+| NOVA OS — Dernière version (KDE Compact) | Bureau KDE Plasma, Firefox ESR et utilitaires, ISO unique. | [Dernière version KDE Compact](https://github.com/stanp5008-png/novaos/releases/tag/nova-compact-51105617489-1) |
+
+Ces deux versions sont actuellement des préversions. Toutes les publications sont accessibles dans [Releases](https://github.com/stanp5008-png/novaos/releases).
 Si l'ISO est fractionnée, télécharger toutes les parties et assembler-ISO.cmd dans le même dossier puis exécuter ce fichier pour reconstruire l'ISO sur Windows. Comparer son empreinte SHA256 à SHA256SUMS.txt. Sous Linux, utiliser cat sur les parties dans l'ordre numérique.
 
 ## Compiler
