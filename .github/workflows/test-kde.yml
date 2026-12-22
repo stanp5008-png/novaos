@@ -1,0 +1,94 @@
+name: Test de démarrage NOVA KDE
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/test-kde.yml']
+permissions:
+  contents: write
+jobs:
+  boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: nova-KDE-51039223866-1
+    steps:
+      - name: Préparer la machine de test
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 xorriso tesseract-ocr imagemagick
+          df -h .
+      - name: Reconstituer ISO et vérifier SHA256
+        run: |
+          mkdir -p image
+          cd image
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern '*.part*' --pattern SHA256SUMS.txt
+          cat NOVA-OS-KDE-amd64.iso.part* > NOVA-OS-KDE-amd64.iso
+          sha256sum -c SHA256SUMS.txt
+          rm -- NOVA-OS-KDE-amd64.iso.part*
+          xorriso -indev NOVA-OS-KDE-amd64.iso -report_el_torito plain | tee boot-catalog.txt
+          grep -q 'El Torito boot img' boot-catalog.txt
+      - name: Démarrer l ISO dans QEMU
+        run: |
+          accel=tcg
+          if [[ -e /dev/kvm ]]; then
+            sudo chmod a+rw /dev/kvm
+            accel=kvm
+          fi
+          echo "QEMU acceleration: $accel"
+          qemu-system-x86_64 -accel "$accel" -m 4096 -smp 2 -cdrom "$PWD/image/NOVA-OS-KDE-amd64.iso" -boot d -display none -monitor "unix:$PWD/monitor.sock,server,nowait" -daemonize -pidfile "$PWD/qemu.pid" -no-reboot
+          python3 - <<'PY'
+          import pathlib, socket, time, subprocess, re
+          root = pathlib.Path.cwd()
+          image = root / 'image'
+          def monitor(command):
+              with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+                  s.settimeout(4)
+                  s.connect(str(root / 'monitor.sock'))
+                  s.recv(4096)
+                  s.sendall((command + '\n').encode())
+                  time.sleep(0.7)
+          def capture(name):
+              ppm = image / (name + '.ppm')
+              png = image / (name + '.png')
+              monitor('screendump ' + str(ppm))
+              if not ppm.exists():
+                  raise RuntimeError('QEMU did not produce a screenshot')
+              subprocess.run(['convert', str(ppm), str(png)], check=True)
+              ppm.unlink()
+              result = subprocess.run(['tesseract', str(png), 'stdout'], capture_output=True, text=True)
+              print(name, result.stdout, flush=True)
+              return result.stdout
+          time.sleep(12)
+          capture('test-menu')
+          monitor('sendkey ret')
+          time.sleep(100)
+          capture('test-demarrage')
+          time.sleep(120)
+          capture('test-bureau')
+          monitor('sendkey ctrl-alt-f3')
+          time.sleep(8)
+          result = capture('test-console')
+          if not re.search(r'login\s*:', result, re.I):
+              time.sleep(120)
+              monitor('sendkey ctrl-alt-f3')
+              time.sleep(8)
+              result = capture('test-console')
+          print('TTY login detected:', bool(re.search(r'login\s*:', result, re.I)))
+          if not re.search(r'login\s*:', result, re.I):
+              raise SystemExit('Console login not verified; inspect screenshots for diagnostic.')
+          PY
+      - name: Publier les captures de test
+        if: always()
+        run: |
+          shopt -s nullglob
+          files=(image/test-*.png image/boot-catalog.txt)
+          if (( ${#files[@]} )); then
+            gh release upload "$TAG" --repo "$GITHUB_REPOSITORY" --clobber "${files[@]}"
+          fi
+      - name: Arrêter QEMU
+        if: always()
+        run: |
+          if [ -f qemu.pid ]; then kill "$(cat qemu.pid)" || true; fi
