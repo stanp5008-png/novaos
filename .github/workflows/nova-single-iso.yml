@@ -22,9 +22,9 @@ jobs:
             apt-get update
             apt-get install -y live-build debootstrap ca-certificates xorriso squashfs-tools
             cd /build
-            lb config --mode debian --distribution trixie --architectures amd64 --binary-images iso-hybrid --archive-areas "main contrib non-free-firmware" --apt-recommends false --debian-installer live --bootappend-live "boot=live components username=nova hostname=nova-os locales=fr_FR.UTF-8 keyboard-layouts=fr" --iso-application "NOVA OS Compact" --iso-volume "NOVA_OS_COMPACT"
+            lb config --mode debian --distribution trixie --architectures amd64 --binary-images iso-hybrid --archive-areas "main contrib non-free-firmware" --apt-recommends false --apt-indices false --firmware-binary false --debian-installer live --bootappend-live "boot=live components username=nova hostname=nova-os locales=fr_FR.UTF-8 keyboard-layouts=fr" --iso-application "NOVA OS Compact" --iso-volume "NOVA_OS_COMPACT"
             mkdir -p config/package-lists config/includes.chroot/etc/skel/.config config/includes.chroot/etc
-            printf "%s\n" linux-image-amd64 live-boot live-config live-config-systemd systemd-sysv sudo locales dbus-user-session dbus-x11 xserver-xorg xserver-xorg-input-libinput xserver-xorg-video-all libgl1-mesa-dri plasma-desktop plasma-workspace kwin-x11 sddm sddm-theme-breeze breeze-icon-theme polkit-kde-agent-1 network-manager plasma-nm dolphin konsole kate firefox-esr firefox-esr-l10n-fr fonts-dejavu-core fonts-noto-core pipewire-audio wireplumber > config/package-lists/nova.list.chroot
+            printf "%s\n" linux-image-amd64 live-boot live-config live-config-systemd systemd-sysv sudo locales dbus-user-session dbus-x11 xserver-xorg xserver-xorg-input-libinput xserver-xorg-video-all libgl1-mesa-dri plasma-desktop plasma-workspace kwin-x11 sddm sddm-theme-breeze breeze-icon-theme polkit-kde-agent-1 network-manager plasma-nm dolphin konsole kwrite netsurf-gtk fonts-dejavu-core pipewire-audio wireplumber > config/package-lists/nova.list.chroot
             printf "%s\n" "[General]" "ColorScheme=BreezeLight" "[KDE]" "LookAndFeelPackage=org.kde.breeze.desktop" > config/includes.chroot/etc/skel/.config/kdeglobals
             printf "%s\n" "NOVA OS Compact - Debian 13 / KDE Plasma" > config/includes.chroot/etc/issue
             lb build
@@ -43,4 +43,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="nova-compact-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          gh release create "$tag" NOVA-OS-KDE-Compact-amd64.iso SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NOVA OS KDE Compact - ISO unique" --notes "Un seul fichier ISO amorçable. Debian 13, KDE Plasma, Firefox et applications de base. LibreOffice et Wine sont installables après le démarrage. Prototype à tester dans VirtualBox." --prerelease
+          gh release create "$tag" NOVA-OS-KDE-Compact-amd64.iso SHA256SUMS.txt --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "NOVA OS KDE Compact - ISO unique" --notes "Un seul fichier ISO amorçable. Debian 13, KDE Plasma, navigateur léger NetSurf et applications de base. Firefox, LibreOffice et Wine sont installables après le démarrage. Edition optimisée pour VM (firmwares supplémentaires à installer si nécessaires). Prototype à tester dans VirtualBox." --prerelease
